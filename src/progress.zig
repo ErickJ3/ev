@@ -208,8 +208,8 @@ test "tracker path slot roundtrip" {
 
 test "tracker path slot clamps long paths" {
     var tracker: Tracker = .{};
-    const long = "x" ** 300;
-    tracker.setPath(0, long);
+    const long: [300]u8 = @splat('x');
+    tracker.setPath(0, &long);
     var out: [256]u8 = undefined;
     const got = tracker.snapshotPath(&out);
     try std.testing.expectEqual(@as(usize, 256), got.len);

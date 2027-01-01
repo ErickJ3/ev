@@ -149,8 +149,7 @@ pub fn analyze(allocator: Allocator, io: Io, root_path: []const u8, options: Ana
             }
 
             for (worker_cats) |c| {
-                inline for (@typeInfo(rules_mod.Category).@"enum".fields) |field| {
-                    const cat: rules_mod.Category = @enumFromInt(field.value);
+                inline for (std.meta.tags(rules_mod.Category)) |cat| {
                     category_sizes.add(cat, c.get(cat));
                 }
             }

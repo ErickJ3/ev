@@ -65,8 +65,8 @@ pub fn initColors(enabled: bool) void {
     if (enabled) return;
     Color = comptime blk: {
         var p: Palette = .{};
-        for (@typeInfo(Palette).@"struct".fields) |f| {
-            @field(p, f.name) = "";
+        for (@typeInfo(Palette).@"struct".field_names) |field_name| {
+            @field(p, field_name) = "";
         }
         break :blk p;
     };

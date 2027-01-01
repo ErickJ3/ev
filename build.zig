@@ -38,9 +38,7 @@ pub fn build(b: *std.Build) void {
         run_step.dependOn(&run_cmd.step);
         run_cmd.step.dependOn(b.getInstallStep());
 
-        if (b.args) |args| {
-            run_cmd.addArgs(args);
-        }
+        run_cmd.addPassthruArgs();
 
         const release_step = b.step("release", "Build release binaries for all targets");
 
@@ -66,7 +64,7 @@ pub fn build(b: *std.Build) void {
                 .root_module = b.createModule(.{
                     .root_source_file = b.path("src/main.zig"),
                     .target = resolved,
-                    .optimize = .ReleaseSafe,
+                    .optimize = .safe,
                     .imports = &.{
                         .{ .name = "evi", .module = release_evi_mod },
                         .{ .name = "clap", .module = cm },
