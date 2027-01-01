@@ -330,3 +330,62 @@ test "end-to-end: scan -> dry_run -> force -> verify deleted + log" {
         }
     } else |_| {}
 }
+
+test "macOS cleans explicit caches without removing bundled dependencies or the Trash directory" {
+    if (@import("builtin").os.tag != .macos) return error.SkipZigTest;
+    const io = std.testing.io;
+    var tmp = std.testing.tmpDir(.{});
+    defer tmp.cleanup();
+    var arena = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena.deinit();
+    const allocator = arena.allocator();
+    const home = try tmp.dir.realPathFileAlloc(io, ".", allocator);
+    const caches = [_][]const u8{
+        "Library/Caches/Homebrew",
+        "Library/Caches/Google/Chrome",
+        "Library/Developer/Xcode/DerivedData",
+        ".Trash",
+        "project/node_modules",
+        "android/.gradle",
+        ".gradle/caches",
+    };
+    const protected = [_][]const u8{
+        "Library/Application Support/Editor/node_modules",
+        "Library/Developer/Xcode/Archives",
+        "Editor.app/Contents/Resources/node_modules",
+        "Library/Caches/unrelated",
+        ".gradle",
+        ".expo",
+    };
+    inline for (caches ++ protected) |path| {
+        try tmp.dir.createDirPath(io, path);
+        try tmp.dir.writeFile(io, .{ .sub_path = path ++ "/data", .data = "test" });
+    }
+    try tmp.dir.symLink(io, "unrelated", "Library/Caches/pip", .{});
+
+    const project = try std.fs.path.join(allocator, &.{ home, "project" });
+    const project_scan = try scanner.scan(allocator, io, project, .{ .home = home });
+    try std.testing.expectEqual(1, project_scan.items.len);
+    try std.testing.expectEqualStrings("node_modules", project_scan.items[0].rule.name);
+
+    const bundle = try std.fs.path.join(allocator, &.{ home, "Editor.app/Contents" });
+    const bundle_scan = try scanner.scan(allocator, io, bundle, .{ .home = home });
+    try std.testing.expectEqual(0, bundle_scan.items.len);
+
+    const report = try @import("analyzer.zig").analyze(allocator, io, home, .{ .home = home });
+    try std.testing.expectEqual(4 * (caches.len + protected.len), report.scanned_total);
+    try std.testing.expectEqual(4 * caches.len, report.category_sizes.total());
+    try std.testing.expect(report.disk.?.total > 0);
+
+    const results = try scanner.scan(allocator, io, home, .{ .home = home });
+    try std.testing.expectEqual(caches.len, results.items.len);
+    var cfg = config_mod.Config.init(allocator);
+    defer cfg.deinit();
+    const result = clean(io, results.items, null, .force, &cfg, null, null);
+    try std.testing.expectEqual(caches.len, result.deleted_count);
+    inline for (caches) |path| {
+        try std.testing.expectError(error.FileNotFound, tmp.dir.access(io, path ++ "/data", .{}));
+    }
+    try tmp.dir.access(io, ".Trash", .{});
+    inline for (protected) |path| try tmp.dir.access(io, path ++ "/data", .{});
+}
