@@ -1,3 +1,4 @@
+const macos = @import("builtin").os.tag == .macos;
 const Rule = @import("../rules.zig").Rule;
 const Category = @import("../rules.zig").Category;
 const Risk = @import("../rules.zig").Risk;
@@ -171,4 +172,12 @@ pub const rules = [_]Rule{
         .risk = .safe,
         .detection = .{ .dir_name = "coverage" },
     },
-};
+} ++ (if (macos) [_]Rule{
+    .{
+        .name = "xcode-derived-data",
+        .description = "Xcode build products and indexes",
+        .category = .dev,
+        .risk = .moderate,
+        .detection = .{ .path_prefix = "~/Library/Developer/Xcode/DerivedData" },
+    },
+} else [_]Rule{});
