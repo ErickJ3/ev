@@ -16,10 +16,10 @@ Downloads the latest binary for your platform to `~/.local/bin`.
 
 ### Build from source
 
-Requires [Zig](https://ziglang.org/) 0.16+.
+Use [Zig](https://ziglang.org/) 0.17.1. With mise, run `mise exec -- zig build -Doptimize=fast`.
 
 ```
-zig build -Doptimize=ReleaseFast
+zig build -Doptimize=fast
 ```
 
 The binary is at `zig-out/bin/ev`.

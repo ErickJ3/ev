@@ -11,10 +11,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
+          version: 0.17.1
           cache-key: test
-
-      - name: Disable io_uring (workaround for Zig 0.16 hang)
-        run: sudo sysctl -w kernel.io_uring_disabled=2 || true
 
       - run: zig build test
         timeout-minutes: 10
@@ -25,10 +23,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
+          version: 0.17.1
           cache-key: build
-
-      - name: Disable io_uring (workaround for Zig 0.16 hang)
-        run: sudo sysctl -w kernel.io_uring_disabled=2 || true
 
       - run: zig build release
         timeout-minutes: 10
@@ -39,6 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
+          version: 0.17.1
           use-cache: false
 
       - run: zig fmt --check .
