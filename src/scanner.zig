@@ -26,8 +26,16 @@ pub const ResultList = std.ArrayList(ScanResult);
 
 /// Pre-built lookup tables for O(1) rule matching by entry name.
 pub const RuleLookup = struct {
+    home: []const u8 = "",
     dir_names: std.StringHashMapUnmanaged(*const Rule),
     marker_files: std.StringHashMapUnmanaged(*const Rule),
+
+    /// These project cache names also hold user settings and credentials
+    /// directly under HOME. Only explicit cache paths apply there.
+    pub fn isUserConfig(self: *const RuleLookup, parent: []const u8, name: []const u8) bool {
+        return (std.mem.eql(u8, name, ".gradle") or std.mem.eql(u8, name, ".expo")) and
+            std.mem.eql(u8, std.mem.trimEnd(u8, parent, "/"), std.mem.trimEnd(u8, self.home, "/"));
+    }
 
     fn init(allocator: Allocator, rule_ptrs: []const *const Rule) !RuleLookup {
         var dir_names: std.StringHashMapUnmanaged(*const Rule) = .empty;
@@ -108,7 +116,8 @@ pub fn scan(allocator: Allocator, io: Io, root_path: []const u8, options: ScanOp
         }
     }
 
-    const lookup = try RuleLookup.initFromRules(allocator, selected_rules);
+    var lookup = try RuleLookup.initFromRules(allocator, selected_rules);
+    lookup.home = home;
     if (lookup.dir_names.count() != 0 or lookup.marker_files.count() != 0) {
         const prefix_count = results.items.len;
         parallelWalkDir(allocator, io, root_path, &lookup, &results, options.max_depth, &tracker) catch {
@@ -126,6 +135,11 @@ pub fn scan(allocator: Allocator, io: Io, root_path: []const u8, options: ScanOp
     return results;
 }
 
+fn skipProjectDir(path: []const u8, depth: u32) bool {
+    // Ancestors were already checked when descending from the scan root.
+    return platform.impl.isSkipDir(path) or platform.isAppData(if (depth == 0) path else std.fs.path.basename(path));
+}
+
 fn walkDir(
     allocator: Allocator,
     io: Io,
@@ -137,7 +151,7 @@ fn walkDir(
     tracker: ?*progress.Tracker,
 ) !void {
     if (depth >= max_depth) return;
-    if (platform.impl.isSkipDir(path)) return;
+    if (skipProjectDir(path, depth)) return;
 
     if (tracker) |t| t.addDir(0, path);
 
@@ -155,6 +169,7 @@ fn walkDir(
         if (entry.kind == .sym_link) continue;
 
         if (entry.kind == .directory) {
+            if (lookup.isUserConfig(path, entry.name)) continue;
             if (lookup.dir_names.get(entry.name)) |rule| {
                 const full_path = try std.fs.path.join(allocator, &.{ path, entry.name });
                 if (tracker) |t| t.setPath(0, full_path);
@@ -362,7 +377,7 @@ fn workerLoop(state: *SharedScanState, ctx: *WorkerCtx, slot: usize) void {
 
 fn workerWalkDir(state: *SharedScanState, ctx: *WorkerCtx, slot: usize, path: []const u8, depth: u32) void {
     if (depth >= state.max_depth) return;
-    if (platform.impl.isSkipDir(path)) return;
+    if (skipProjectDir(path, depth)) return;
 
     if (state.tracker) |t| t.addDir(slot, path);
 
@@ -382,6 +397,7 @@ fn workerWalkDir(state: *SharedScanState, ctx: *WorkerCtx, slot: usize, path: []
         if (entry.kind == .sym_link) continue;
 
         if (entry.kind == .directory) {
+            if (state.lookup.isUserConfig(path, entry.name)) continue;
             if (state.lookup.dir_names.get(entry.name)) |rule| {
                 const full_path = std.fs.path.join(arena, &.{ path, entry.name }) catch return;
                 if (state.tracker) |t| t.setPath(slot, full_path);
@@ -531,7 +547,7 @@ pub fn sizedWalk(
     depth: u32,
     dir_matched: bool,
 ) u64 {
-    if (depth > 50) return 0;
+    if (depth > 50 or platform.impl.isSkipDir(path)) return 0;
     if (tracker) |t| t.addDir(slot, path);
 
     var dir = Dir.openDirAbsolute(io, path, .{ .iterate = true }) catch {
@@ -561,13 +577,11 @@ pub fn sizedWalk(
             @memcpy(path_buf[path_len + 1 ..][0..name_len], entry.name);
             const sub_path = path_buf[0..total_len];
 
-            var dir_rule: ?*const Rule = null;
-            if (!dir_matched) {
-                if (lookup.dir_names.get(entry.name)) |r| dir_rule = r;
-            }
+            const skip_dev = dir_matched or platform.isAppData(entry.name) or lookup.isUserConfig(path, entry.name);
+            const dir_rule = if (skip_dev) null else lookup.dir_names.get(entry.name);
             const prefix_rule: ?*const Rule = prefixes.get(sub_path);
 
-            const sub = sizedWalk(io, sub_path, lookup, prefixes, categories, tracker, slot, depth + 1, dir_matched or dir_rule != null);
+            const sub = sizedWalk(io, sub_path, lookup, prefixes, categories, tracker, slot, depth + 1, skip_dev or dir_rule != null);
             if (dir_rule) |r| categories.add(r.category, sub);
             if (prefix_rule) |r| categories.add(r.category, sub);
             total += sub;
@@ -610,7 +624,8 @@ pub fn purgeScan(allocator: Allocator, io: Io, root_path: []const u8, options: P
         break :blk buf;
     };
 
-    const lookup = try RuleLookup.init(allocator, &marker_rules);
+    var lookup = try RuleLookup.init(allocator, &marker_rules);
+    lookup.home = options.home;
 
     try walkDir(allocator, io, root_path, &lookup, &results, 0, options.max_depth, null);
 
