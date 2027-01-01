@@ -84,7 +84,7 @@ pub fn cleanItem(
         return;
     }
 
-    deletePath(io, item.path) catch {
+    deletePath(io, item.path, item.rule.keep_directory) catch {
         result.error_count += 1;
         return;
     };
@@ -98,8 +98,16 @@ pub fn cleanItem(
     }
 }
 
-/// Delete a path by opening its parent directory and calling deleteTree on the basename.
-fn deletePath(io: Io, path: []const u8) !void {
+fn deletePath(io: Io, path: []const u8, keep_directory: bool) !void {
+    if (keep_directory) {
+        // Preserve the permissions and ownership of the macOS Trash.
+        var dir = try Dir.openDirAbsolute(io, path, .{ .iterate = true, .follow_symlinks = false });
+        defer dir.close(io);
+        var iter = dir.iterate();
+        while (try iter.next(io)) |entry| try dir.deleteTree(io, entry.name);
+        return;
+    }
+
     const dirname = std.fs.path.dirname(path) orelse return error.FileNotFound;
     const basename = std.fs.path.basename(path);
 

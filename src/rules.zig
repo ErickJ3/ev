@@ -47,6 +47,7 @@ pub const Rule = struct {
     category: Category,
     risk: Risk,
     detection: DetectionType,
+    keep_directory: bool = false,
 };
 
 pub const dev = @import("rules/dev.zig");
