@@ -58,9 +58,10 @@ fn sizeEntry(state: *DirSizeState, entry: *DirSizeEntry, categories: *ui.Categor
     if (state.tracker) |t| t.setPath(slot, entry.path);
     if (entry.is_dir) {
         const base = std.fs.path.basename(entry.path);
-        const dir_rule: ?*const rules_mod.Rule = state.lookup.dir_names.get(base);
+        const app_data = platform.isAppData(entry.path) or state.lookup.isUserConfig(std.fs.path.dirname(entry.path) orelse "", base);
+        const dir_rule = if (app_data) null else state.lookup.dir_names.get(base);
         const prefix_rule: ?*const rules_mod.Rule = state.prefixes.get(entry.path);
-        entry.size = scanner.sizedWalk(state.io, entry.path, state.lookup, state.prefixes, categories, state.tracker, slot, 0, dir_rule != null);
+        entry.size = scanner.sizedWalk(state.io, entry.path, state.lookup, state.prefixes, categories, state.tracker, slot, 0, dir_rule != null or app_data);
         if (dir_rule) |r| categories.add(r.category, entry.size);
         if (prefix_rule) |r| categories.add(r.category, entry.size);
     }
@@ -106,7 +107,8 @@ pub fn analyze(allocator: Allocator, io: Io, root_path: []const u8, options: Ana
         }
     }
 
-    const lookup = try scanner.RuleLookup.initFromRules(allocator, &rules_mod.all_rules);
+    var lookup = try scanner.RuleLookup.initFromRules(allocator, &rules_mod.all_rules);
+    lookup.home = options.home;
     var prefixes = try scanner.buildPrefixLookup(allocator, options.home);
     defer prefixes.deinit(allocator);
 
@@ -149,8 +151,7 @@ pub fn analyze(allocator: Allocator, io: Io, root_path: []const u8, options: Ana
             }
 
             for (worker_cats) |c| {
-                inline for (@typeInfo(rules_mod.Category).@"enum".fields) |field| {
-                    const cat: rules_mod.Category = @enumFromInt(field.value);
+                inline for (std.meta.tags(rules_mod.Category)) |cat| {
                     category_sizes.add(cat, c.get(cat));
                 }
             }

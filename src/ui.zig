@@ -65,8 +65,8 @@ pub fn initColors(enabled: bool) void {
     if (enabled) return;
     Color = comptime blk: {
         var p: Palette = .{};
-        for (@typeInfo(Palette).@"struct".fields) |f| {
-            @field(p, f.name) = "";
+        for (@typeInfo(Palette).@"struct".field_names) |field_name| {
+            @field(p, field_name) = "";
         }
         break :blk p;
     };
@@ -331,7 +331,7 @@ pub fn fmtShortCpuModel(model: []const u8) []const u8 {
 pub fn getTerminalWidth() u16 {
     const TIOCGWINSZ = switch (builtin.os.tag) {
         .linux => @as(u32, 0x5413),
-        .freebsd => @as(u32, 0x40087468),
+        .freebsd, .macos => @as(u32, 0x40087468),
         else => return 80,
     };
     const Winsize = extern struct { ws_row: u16, ws_col: u16, ws_xpixel: u16, ws_ypixel: u16 };

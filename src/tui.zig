@@ -21,10 +21,6 @@ pub const RawTerm = struct {
     original: posix.termios,
     fd: posix.fd_t,
 
-    // VMIN and VTIME indices in the cc array (standard Linux/FreeBSD)
-    const VMIN_IDX = 6;
-    const VTIME_IDX = 5;
-
     /// Enable raw terminal mode. Returns error if fd is not a TTY.
     pub fn enable(fd: posix.fd_t) !RawTerm {
         const original = try posix.tcgetattr(fd);
@@ -36,8 +32,8 @@ pub const RawTerm = struct {
         raw.lflag.ISIG = false;
 
         // Set VMIN=1, VTIME=0 for blocking single-character reads
-        raw.cc[VMIN_IDX] = 1;
-        raw.cc[VTIME_IDX] = 0;
+        raw.cc[@backingInt(posix.V.MIN)] = 1;
+        raw.cc[@backingInt(posix.V.TIME)] = 0;
 
         try posix.tcsetattr(fd, .FLUSH, raw);
 

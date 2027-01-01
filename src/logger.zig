@@ -119,7 +119,7 @@ pub fn formatTimestamp(buf: []u8, epoch: i64) []const u8 {
 
     return std.fmt.bufPrint(buf, "{d:0>4}-{d:0>2}-{d:0>2}T{d:0>2}:{d:0>2}:{d:0>2}", .{
         yd.year,
-        @intFromEnum(md.month),
+        @backingInt(md.month),
         md.day_index + 1,
         day_secs.getHoursIntoDay(),
         day_secs.getMinutesIntoHour(),

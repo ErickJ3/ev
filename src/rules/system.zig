@@ -1,6 +1,23 @@
+const macos = @import("builtin").os.tag == .macos;
 const Rule = @import("../rules.zig").Rule;
 
-pub const rules = [_]Rule{
+pub const rules = if (macos) [_]Rule{
+    .{
+        .name = "trash",
+        .description = "User Trash",
+        .category = .system,
+        .risk = .caution,
+        .detection = .{ .path_prefix = "~/.Trash" },
+        .keep_directory = true,
+    },
+    .{
+        .name = "help-cache",
+        .description = "macOS Help cache",
+        .category = .system,
+        .risk = .safe,
+        .detection = .{ .path_prefix = "~/Library/Caches/com.apple.helpd" },
+    },
+} else [_]Rule{
     .{
         .name = "user-cache",
         .description = "User cache directory (~/.cache)",

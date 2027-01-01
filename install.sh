@@ -15,7 +15,8 @@ detect_platform() {
     case "$os" in
         Linux)  os="linux" ;;
         FreeBSD) os="freebsd" ;;
-        *) error "Unsupported OS: $os. Only Linux and FreeBSD are supported." ;;
+        Darwin) os="macos" ;;
+        *) error "Unsupported OS: $os. Only Linux, FreeBSD and macOS are supported." ;;
     esac
 
     case "$arch" in

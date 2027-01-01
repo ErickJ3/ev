@@ -1,3 +1,4 @@
+const macos = @import("builtin").os.tag == .macos;
 const Rule = @import("../rules.zig").Rule;
 
 pub const rules = [_]Rule{
@@ -13,21 +14,21 @@ pub const rules = [_]Rule{
         .description = "Yarn package cache",
         .category = .package,
         .risk = .safe,
-        .detection = .{ .path_prefix = "~/.cache/yarn" },
+        .detection = .{ .path_prefix = if (macos) "~/Library/Caches/Yarn" else "~/.cache/yarn" },
     },
     .{
         .name = "pnpm-store",
         .description = "pnpm content-addressable store",
         .category = .package,
         .risk = .safe,
-        .detection = .{ .path_prefix = "~/.local/share/pnpm/store" },
+        .detection = .{ .path_prefix = if (macos) "~/Library/pnpm/store" else "~/.local/share/pnpm/store" },
     },
     .{
         .name = "pip-cache",
         .description = "pip download cache",
         .category = .package,
         .risk = .safe,
-        .detection = .{ .path_prefix = "~/.cache/pip" },
+        .detection = .{ .path_prefix = if (macos) "~/Library/Caches/pip" else "~/.cache/pip" },
     },
     .{
         .name = "cargo-registry",
@@ -48,7 +49,7 @@ pub const rules = [_]Rule{
         .description = "Go build cache",
         .category = .package,
         .risk = .safe,
-        .detection = .{ .path_prefix = "~/.cache/go-build" },
+        .detection = .{ .path_prefix = if (macos) "~/Library/Caches/go-build" else "~/.cache/go-build" },
     },
     .{
         .name = "go-mod-cache",
@@ -72,11 +73,11 @@ pub const rules = [_]Rule{
         .detection = .{ .path_prefix = "~/.cache/nix" },
     },
     .{
-        .name = "linuxbrew-cache",
-        .description = "Homebrew (Linux) cache",
+        .name = if (macos) "homebrew-cache" else "linuxbrew-cache",
+        .description = "Homebrew cache",
         .category = .package,
         .risk = .safe,
-        .detection = .{ .path_prefix = "~/.cache/Homebrew" },
+        .detection = .{ .path_prefix = if (macos) "~/Library/Caches/Homebrew" else "~/.cache/Homebrew" },
     },
     .{
         .name = "maven-cache",

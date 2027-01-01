@@ -1,5 +1,5 @@
 {
-  description = "filesystem cleaner for Linux/FreeBSD";
+  description = "filesystem cleaner for Linux, FreeBSD and macOS";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -11,7 +11,7 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
-        zigpkg = zig-overlay.packages.${system}.master;
+        zigpkg = zig-overlay.packages.${system}."0.17.1";
       in {
         devShells.default = pkgs.mkShell {
           buildInputs = [

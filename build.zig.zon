@@ -1,12 +1,12 @@
 .{
     .name = .evi,
-    .version = "0.1.0",
+    .version = "0.2.0",
     .fingerprint = 0xfc56d7553423f43a,
-    .minimum_zig_version = "0.16.0",
+    .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .clap = .{
-            .url = "git+https://github.com/Hejsil/zig-clap#27621cb7207643f914bae7b01902b22a8b5916e7",
-            .hash = "clap-0.11.0-oBajBxDoAQChQCl4LRM4tyf-VChKLbhYilS806xxzxrQ",
+            .url = "git+https://github.com/Hejsil/zig-clap#16536116d63546662a96e7b8d6111334704206dc",
+            .hash = "clap-0.13.0-oBajB4XpAQDFFwkiIozDJLhwuw9fNbXmKCDt9auWzzWr",
             .lazy = true,
         },
     },
