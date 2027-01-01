@@ -6,16 +6,25 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
           version: 0.17.1
-          cache-key: test
+          cache-key: test-${{ runner.os }}
 
       - run: zig build test
         timeout-minutes: 10
+
+      - name: Check native macOS dashboard
+        if: runner.os == 'macOS'
+        run: |
+          zig build
+          zig-out/bin/ev status | grep 'ev status macOS'
 
   build:
     runs-on: ubuntu-latest
