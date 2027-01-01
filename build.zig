@@ -10,6 +10,8 @@ pub fn build(b: *std.Build) void {
         .target = target,
     });
 
+    addPlatformImports(b, mod, target, optimize);
+
     const version_options = b.addOptions();
     version_options.addOption([]const u8, "version", zon.version);
 
@@ -59,6 +61,8 @@ pub fn build(b: *std.Build) void {
                 .target = resolved,
             });
 
+            addPlatformImports(b, release_evi_mod, resolved, .safe);
+
             const release_exe = b.addExecutable(.{
                 .name = "ev",
                 .root_module = b.createModule(.{
@@ -87,4 +91,14 @@ pub fn build(b: *std.Build) void {
     const run_mod_tests = b.addRunArtifact(mod_tests);
     const test_step = b.step("test", "Run tests");
     test_step.dependOn(&run_mod_tests.step);
+}
+
+fn addPlatformImports(b: *std.Build, mod: *std.Build.Module, target: std.Build.ResolvedTarget, optimize: std.lang.Optimize) void {
+    if (target.result.os.tag != .macos) return;
+    const darwin = b.addTranslateC(.{
+        .root_source_file = b.path("src/platform/macos.h"),
+        .target = target,
+        .optimize = optimize,
+    });
+    mod.addImport("darwin", darwin.createModule());
 }
