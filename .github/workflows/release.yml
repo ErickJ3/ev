@@ -38,6 +38,8 @@ jobs:
           cp zig-out/release/x86_64-linux/ev dist/ev-linux-x86_64
           cp zig-out/release/aarch64-linux/ev dist/ev-linux-aarch64
           cp zig-out/release/x86_64-freebsd/ev dist/ev-freebsd-x86_64
+          cp zig-out/release/aarch64-macos/ev dist/ev-macos-aarch64
+          cp zig-out/release/x86_64-macos/ev dist/ev-macos-x86_64
           cd dist && sha256sum ev-* > checksums.txt
 
       - uses: softprops/action-gh-release@v2
@@ -48,4 +50,6 @@ jobs:
             dist/ev-linux-x86_64
             dist/ev-linux-aarch64
             dist/ev-freebsd-x86_64
+            dist/ev-macos-aarch64
+            dist/ev-macos-x86_64
             dist/checksums.txt
