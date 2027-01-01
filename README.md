@@ -1,6 +1,6 @@
 # ev
 
-A filesystem cleaner and disk space analyzer for Linux and FreeBSD.
+A filesystem cleaner and disk space analyzer for Linux, FreeBSD and macOS.
 
 `ev` scans your system for reclaimable space: build artifacts, package caches, AI model caches, browser data. Then lets you clean up interactively or in bulk.
 
@@ -75,7 +75,7 @@ cp completions/ev.fish ~/.config/fish/completions/ev.fish
 
 ```
 ev scan
-ev scan /home/user/projects
+ev scan ~/projects
 ev scan -c dev
 ```
 
@@ -105,7 +105,7 @@ Walks a directory tree, finds projects by marker files (`package.json`, `Cargo.t
 
 ```
 ev analyze
-ev analyze /home --depth 5 --top 20
+ev analyze "$HOME" --depth 5 --top 20
 ```
 
 ### System status
@@ -123,13 +123,19 @@ ev config whitelist ~/important-project
 
 ## Categories
 
-| Category | Rules | Examples |
-|----------|------:|---------|
-| dev      |    24 | `node_modules`, `target/`, `.venv`, `__pycache__`, `zig-cache` |
-| package  |    13 | npm, pip, cargo, pnpm, yarn, go module caches |
-| system   |     7 | thumbnails, trash, journal logs, font cache |
-| ai       |     6 | Hugging Face, Ollama, PyTorch, Keras, Conda |
-| browser  |     4 | Chrome, Firefox, Chromium, Brave |
+| Category | Examples |
+|----------|----------|
+| dev      | `node_modules`, `target/`, `.venv`, `__pycache__`, Xcode DerivedData |
+| package  | npm, pip, cargo, pnpm, yarn, Go modules, Homebrew |
+| system   | Trash, thumbnails, journal logs, macOS Help cache |
+| ai       | Hugging Face, Ollama, PyTorch, Keras, Conda |
+| browser  | Chrome, Firefox, Chromium, Brave, Safari |
+
+### macOS
+
+Run `ev clean --dry-run` to preview the paths. In `~/Library`, ev targets specific caches, including Homebrew, browser caches and Xcode DerivedData. Project scans skip application bundles and Library directories to protect bundled dependencies. Xcode archives and browser profiles are preserved.
+
+The system category includes the contents of `~/.Trash`. Cleaning it permanently deletes those items. macOS may restrict access to Trash or Safari data. Inaccessible paths are skipped.
 
 ## Configuration
 
@@ -151,3 +157,4 @@ Operation log — records every deletion with timestamps:
 
 - Linux (x86_64, aarch64)
 - FreeBSD (x86_64)
+- macOS (Apple Silicon and Intel)

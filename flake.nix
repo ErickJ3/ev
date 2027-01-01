@@ -1,5 +1,5 @@
 {
-  description = "filesystem cleaner for Linux/FreeBSD";
+  description = "filesystem cleaner for Linux, FreeBSD and macOS";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
