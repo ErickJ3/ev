@@ -86,10 +86,13 @@ pub fn scan(allocator: Allocator, io: Io, root_path: []const u8, options: ScanOp
     else
         &rules_mod.all_rules;
 
+    const root = std.mem.trimEnd(u8, root_path, "/");
     for (selected_rules) |*rule| {
         switch (rule.detection) {
             .path_prefix => |prefix| {
                 const expanded = try expandTilde(allocator, prefix, home);
+                if (!std.mem.startsWith(u8, expanded, root) or
+                    (expanded.len > root.len and expanded[root.len] != '/')) continue;
                 tracker.setPath(0, expanded);
                 const size = dirSizeTracked(io, expanded, &tracker) catch continue;
                 if (size > 0) {
@@ -106,16 +109,12 @@ pub fn scan(allocator: Allocator, io: Io, root_path: []const u8, options: ScanOp
     }
 
     const lookup = try RuleLookup.initFromRules(allocator, selected_rules);
-    const n_cpus = std.Thread.getCpuCount() catch 1;
-
-    if (n_cpus > 1) {
+    if (lookup.dir_names.count() != 0 or lookup.marker_files.count() != 0) {
         const prefix_count = results.items.len;
         parallelWalkDir(allocator, io, root_path, &lookup, &results, options.max_depth, &tracker) catch {
             results.shrinkRetainingCapacity(prefix_count);
             try walkDir(allocator, io, root_path, &lookup, &results, 0, options.max_depth, &tracker);
         };
-    } else {
-        try walkDir(allocator, io, root_path, &lookup, &results, 0, options.max_depth, &tracker);
     }
 
     std.mem.sort(ScanResult, results.items, {}, struct {
@@ -468,7 +467,7 @@ pub fn dirSize(io: Io, path: []const u8) !u64 {
 /// so long size computations keep the status line moving.
 pub fn dirSizeTracked(io: Io, path: []const u8, tracker: ?*progress.Tracker) !u64 {
     var total: u64 = 0;
-    var dir = try Dir.openDirAbsolute(io, path, .{ .iterate = true });
+    var dir = try Dir.openDirAbsolute(io, path, .{ .iterate = true, .follow_symlinks = false });
     defer dir.close(io);
     try dirSizeRecurse(io, dir, &total, 0, tracker);
     return total;
